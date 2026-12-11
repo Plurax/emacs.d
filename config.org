@@ -8,14 +8,9 @@
 * Visual stuff and global settings
 ** General
    #+begin_src emacs-lisp
-(set-language-environment 'utf-8)
-(set-default-coding-systems 'utf-8)
-(set-keyboard-coding-system 'utf-8-unix)
-
+(set-language-environment "UTF-8")
 (prefer-coding-system 'utf-8)
-(setq-default buffer-file-coding-system 'utf-8)
-(setq coding-system-for-read 'utf-8)
-(setq coding-system-for-write 'utf-8)
+(setq-default buffer-file-coding-system 'utf-8-unix)
 
 (use-package pass)
 (auth-source-pass-enable)
@@ -31,7 +26,7 @@
   (interactive)
   (other-window -1))
 
-(setq gc-cons-threshold 1000000)
+(setq gc-cons-threshold (* 16 1024 1024))
 (setq read-process-output-max (* 1024 1024)) ;; 1mb
 
 (use-package general)
@@ -44,7 +39,9 @@
 (add-to-list 'load-path "~/SynologyDrive/Drive/emacsconfig") ;
 
 
-(setq warning-minimum-level :error) ; avoid warning buffer to popup automatically
+;(setq warning-minimum-level :error) ; avoid warning buffer to popup automatically
+(setq warning-minimum-level :warning)
+
 (add-to-list 'warning-suppress-log-types '(unlock-file))
 (add-to-list 'warning-suppress-types '(unlock-file))
       #+end_src
@@ -113,26 +110,19 @@ http://stackoverflow.com/questions/6780468/emacs-m-x-shell-and-the-overriding-of
 #+end_src
 ** TAB settings
 #+begin_src emacs-lisp
-;; set tabs to indent as white spaces and set default tab width to 2 white spaces
-(setq-default indent-tabs-mode nil)  ;; Always use spaces
-(setq-default tab-width 2)
-(setq-default standard-indent 2)
-(setq-default js-switch-indent-offset 2)
+(setq-default indent-tabs-mode nil
+              tab-width 2
+              standard-indent 2
+              js-switch-indent-offset 2)
 
-;; Use LSP format instead of Emacs' built-in formatter
-(setq-default electric-indent-inhibit t)
-(remove-hook 'before-save-hook 'eglot-format-buffer)
-
-;; setup: M-y saves the new yank to the clipboard.
 (setq yank-pop-change-selection t)
 
 (show-paren-mode 1)
-(setq column-number-mode t)
+(column-number-mode 1)
 
-;; minimalistic Emacs at startup
-(menu-bar-mode 0)
-(tool-bar-mode 0)
-(set-scroll-bar-mode nil)
+(menu-bar-mode -1)
+(tool-bar-mode -1)
+(scroll-bar-mode -1)
 #+end_src
 ** Themes and icons
   #+begin_src emacs-lisp
@@ -143,72 +133,49 @@ Call =M-x nerd-icons-install-fonts= if icons are not shown correctly in the
 modeline. (all-the-icons was dropped - doom-modeline v4 requires nerd-icons and
 nothing else here depended on all-the-icons.)
 #+begin_src emacs-lisp
-(use-package gotham-theme
+(use-package doom-themes
   :ensure t
+  :custom
+  (doom-themes-enable-bold t)
+  (doom-themes-enable-italic t)
+  (doom-themes-treemacs-theme "doom-colors")
   :config
-  (mapc #'disable-theme custom-enabled-themes))
+  (load-theme 'doom-vibrant t)
+  (doom-themes-visual-bell-config)
+  (doom-themes-treemacs-config)
+  (doom-themes-org-config))
 
 (use-package powerline
   :ensure t
-  :demand t
+  :after doom-themes
+  :custom
+  (powerline-default-separator 'wave)
+  (powerline-height 28)
+  (powerline-default-separator-dir '(right . left))
   :config
-  (setq powerline-default-separator 'wave
-        powerline-height 28
-        powerline-default-separator-dir '(right . left))
+  (powerline-default-theme))
 
-  (powerline-default-theme)
+(defun cu/next-theme (theme)
+  "Switch to THEME, disabling other themes."
+  (interactive
+   (list (intern
+          (completing-read "Theme: "
+                           (custom-available-themes)
+                           nil t))))
+  (mapc #'disable-theme custom-enabled-themes)
+  (load-theme theme t)
   (powerline-reset)
   (force-mode-line-update t))
 
-(load-theme 'doom-vibrant)
-
-(use-package nerd-icons-dired
-  :ensure t
-  :hook (dired-mode . nerd-icons-dired-mode))
-
-(use-package nerd-icons-completion
-  :ensure t
-  :config
-  (nerd-icons-completion-mode 1))
-
-(use-package doom-themes
-  :config
-  ;; Global settings (defaults)
-  (setq doom-themes-enable-bold t    ; if nil, bold is universally disabled
-        doom-themes-enable-italic t) ; if nil, italics is universally disabled
-  ;; Load the theme (doom-one, doom-molokai, etc); keep in mind that each theme
-  ;; may have their own settings.
-  ;; loading the theme is made in custom.el
-  ;; Enable flashing mode-line on errors
-  (doom-themes-visual-bell-config)
-  ;; or for treemacs users
-  (setq doom-themes-treemacs-theme "doom-colors") ; use the colorful treemacs theme
-  (doom-themes-treemacs-config)
-  ;; Corrects (and improves) org-mode's native fontification.
-  (doom-themes-org-config))
-
-(defvar *cu-theme-dark* 'doom-vibrant)
-(defvar *cu-theme-light* 'doom-one-light)
-(defvar *cu-current-theme* *cu-theme-dark*)
-
-;; disable other themes before loading new one
-(defadvice load-theme (before theme-dont-propagate activate)
-  "Disable theme before loading new one."
-  (mapc #'disable-theme custom-enabled-themes))
-
-(defun cu/next-theme (theme)
-  (interactive)
-  (progn
-    (disable-theme *cu-current-theme*)
-    (load-theme theme t))
-  (setq *cu-current-theme* theme))
-
 (defun cu/toggle-theme ()
+  "Toggle between light and dark themes."
   (interactive)
-  (cond ((eq *cu-current-theme* *cu-theme-dark*) (cu/next-theme *cu-theme-light*))
-        ((eq *cu-current-theme* *cu-theme-light*) (cu/next-theme *cu-theme-dark*))))
+  (cu/next-theme
+   (if (memq 'doom-vibrant custom-enabled-themes)
+       'doom-one-light
+     'doom-vibrant)))
 
-  #+end_src
+#+end_src
 ** treemacs
   #+begin_src emacs-lisp
 (use-package treemacs
@@ -216,14 +183,6 @@ nothing else here depended on all-the-icons.)
   :defer t
   :bind (("M-<up>" . treemacs-move-project-up)
          ("M-<down>" . treemacs-move-project-down)))
-  #+end_src
-*** treemacs-icons-dired
-  #+begin_src emacs-lisp
-(use-package treemacs-icons-dired
-  :after treemacs dired
-  :ensure t
-  :config (treemacs-icons-dired-mode))
-
   #+end_src
 *** treemacs-magit
   #+begin_src emacs-lisp
@@ -380,43 +339,40 @@ Translate word at point or complete region directly via google translate API cal
 
 ** lsp mode
 #+begin_src emacs-lisp
-(setq lsp-prefer-flymake nil)
-
 (use-package lsp-mode
-  :diminish "LSP"
   :ensure t
+  :commands (lsp lsp-deferred)
   :init
   (setq lsp-keymap-prefix "C-c l")
-  :hook ((lsp-mode . lsp-diagnostics-mode)
-         (lsp-mode . lsp-enable-which-key-integration)
-         ((tsx-ts-mode
-           typescript-ts-mode
-           js-ts-mode) . lsp-deferred)
-         (c-ts-mode          . lsp-deferred)
-         (go-mode          . lsp-deferred)
-         (vue-ts-mode . lsp-deferred)
-         (c++-ts-mode        . lsp-deferred)
-         (html-mode       . lsp-deferred)
-         (sh-ts-mode         . lsp-deferred)
-         (lsp-mode        . lsp-enable-which-key-integration))
-  :commands (lsp lsp-deferred)
+  :hook
+  ((lsp-mode . lsp-enable-which-key-integration)
+   ((tsx-ts-mode
+     typescript-ts-mode
+     js-ts-mode
+     c-ts-mode
+     c++-ts-mode
+     go-ts-mode
+     vue-ts-mode
+     html-mode
+     sh-ts-mode) . lsp-deferred))
   :custom
   (lsp-idle-delay 0.6)
-  (lsp-use-plist t))
-
-(setq lsp-volar-take-over-mode nil)
-(setq lsp-completion-provider :capf)
+  (lsp-diagnostics-provider :flycheck)
+  (lsp-completion-provider :capf)
+  (lsp-volar-take-over-mode nil))
 
 (use-package lsp-ui
+  :ensure t
   :commands lsp-ui-mode
   :custom
   (lsp-ui-peek-always-show t)
   (lsp-ui-sideline-show-hover t))
 
 (use-package exec-path-from-shell
-  :defer t
-  :init (exec-path-from-shell-initialize))
-
+  :ensure t
+  :if (display-graphic-p)
+  :config
+  (exec-path-from-shell-initialize))
 #+end_src
 ** Tailwind lsp
 #+begin_src emacs-lisp
@@ -427,78 +383,44 @@ Translate word at point or complete region directly via google translate API cal
 
 ** treesit config
 #+begin_src emacs-lisp
-(require 'treesit)
-(treesit-available-p)
-
-;; Treesit-Auto: einmalig Grammars installieren lassen
 (use-package treesit-auto
+  :ensure t
+  :if (treesit-available-p)
   :custom
-  (treesit-auto-install t) ;; einmal automatisch bauen, dann ist Ruhe
+  (treesit-auto-install 'prompt)
   :config
-  ;; Quellen explizit setzen (empfehlenswert):
-  (setq treesit-language-source-alist
-	      '((bash "https://github.com/tree-sitter/tree-sitter-bash")
-	        (cmake "https://github.com/uyha/tree-sitter-cmake")
-	        (css "https://github.com/tree-sitter/tree-sitter-css")
-	        (elisp "https://github.com/Wilfred/tree-sitter-elisp")
-	        (go "https://github.com/tree-sitter/tree-sitter-go" "v0.19.1")
-	        (html "https://github.com/tree-sitter/tree-sitter-html")
-	        (javascript "https://github.com/tree-sitter/tree-sitter-javascript" "master" "src")
-	        (json "https://github.com/tree-sitter/tree-sitter-json")
-	        (make "https://github.com/alemuller/tree-sitter-make")
-	        (markdown "https://github.com/ikatyang/tree-sitter-markdown")
-	        (python "https://github.com/tree-sitter/tree-sitter-python")
-	        (vue "https://github.com/ikatyang/tree-sitter-vue.git")
-	        (tsx "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")
-	        (typescript "https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src")
-	        (yaml "https://github.com/ikatyang/tree-sitter-yaml")))
-  (global-treesit-auto-mode))
+  (treesit-auto-add-to-auto-mode-alist 'all)
+  (global-treesit-auto-mode 1))
 
 #+end_src
 
 ** go
 
 #+begin_src emacs-lisp
-;; Klassisches go-mode NICHT als Hauptmode verwenden,
-;; nur für Tools wie gofmt/goimports laden:
 (use-package go-mode
   :ensure t
   :commands (gofmt-before-save gofmt)
-  :custom (gofmt-command "goimports"))
+  :custom
+  (gofmt-command "goimports"))
 
-;; Immer go-ts-mode für .go verwenden
 (use-package go-ts-mode
+  :ensure nil
   :mode "\\.go\\'"
-  :hook
-  (go-ts-mode . my-go-setup))
+  :hook (go-ts-mode . cu/go-setup))
 
-(defun my-go-before-save ()
-  "Format/Imports nur ausführen, wenn LSP bereit; sonst fallback."
-  (cond
-   ;; LSP ist aktiv → LSP-Format + Imports (nur wenn Server es kann)
-   ((bound-and-true-p lsp-mode)
-    (when (lsp-feature? "textDocument/formatting")
-      (lsp-format-buffer))
-    (when (lsp-feature? "textDocument/codeAction")
-      (lsp-organize-imports)))
-   ;; Fallback: goimports direkt, wenn vorhanden
-   ((executable-find "goimports")
-    (let ((gofmt-command "goimports"))
-      (gofmt)))))
-
-(defun my-go-setup ()
+(defun cu/go-setup ()
+  "Configure Go buffers."
   (setq-local tab-width 2)
-  (lsp-deferred)
-  ;; pufferlokal (!), damit es nur in Go greift und erst nach Mode/LS init:
-  (add-hook 'before-save-hook #'my-go-before-save nil t))
+  (when (executable-find "goimports")
+    (add-hook 'before-save-hook
+              #'gofmt-before-save nil t)))
 
 (use-package go-tag
-  :ensure t
-  )
+  :ensure t)
 
 (use-package godoctor
-  :ensure t
-  )
+  :ensure t)
+
 #+end_src
 
 ** yaml
@@ -521,28 +443,30 @@ dockerfile-build-no-cache-buffer) - the docker package (C-c d) covers builds.
 ** Flycheck
  #+begin_src emacs-lisp
 (use-package flycheck
-  :init (global-flycheck-mode)
-  )
+  :ensure t
+  :init
+  (global-flycheck-mode 1)
+  :config
+  (flycheck-add-mode 'javascript-eslint
+                     'typescript-ts-mode)
+  (flycheck-add-mode 'javascript-eslint
+                     'tsx-ts-mode)
+  (flycheck-add-mode 'javascript-eslint
+                     'vue-ts-mode))
+
+(use-package flycheck-color-mode-line
+  :ensure t
+  :hook
+  (flycheck-mode . flycheck-color-mode-line-mode))
+
+(use-package flycheck-pos-tip
+  :ensure t
+  :after flycheck
+  :config
+  (flycheck-pos-tip-mode 1))
 
 (setq js-indent-level 2)
-(flycheck-add-mode 'javascript-eslint 'typescript-ts-mode)
-(flycheck-add-mode 'javascript-eslint 'tsx-ts-mode)
-(flycheck-add-mode 'javascript-eslint 'vue-ts-mode)
 
- #+end_src
-** flycheck-color-mode-line
- #+begin_src emacs-lisp
-(use-package flycheck-color-mode-line
-  :after flycheck
-  :config '(add-hook 'flycheck-mode-hook 'flycheck-color-mode-line-mode)
-  )
- #+end_src
-** flycheck-pos-tip
- #+begin_src emacs-lisp
-(use-package flycheck-pos-tip
-  :after flycheck
-  :config (flycheck-pos-tip-mode)
-  )
  #+end_src
 * Vertico
 #+begin_src emacs-lisp
