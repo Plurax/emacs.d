@@ -16,7 +16,6 @@
 (setq-default buffer-file-coding-system 'utf-8)
 (setq coding-system-for-read 'utf-8)
 (setq coding-system-for-write 'utf-8)
-krank
 
 (use-package pass)
 (auth-source-pass-enable)
@@ -137,22 +136,42 @@ http://stackoverflow.com/questions/6780468/emacs-m-x-shell-and-the-overriding-of
 #+end_src
 ** Themes and icons
   #+begin_src emacs-lisp
-(use-package all-the-icons)
 (use-package nerd-icons)
 #+end_src
 
-Call all-the-icons-install-fonts if icons are not shown correctly in modeline.
+Call =M-x nerd-icons-install-fonts= if icons are not shown correctly in the
+modeline. (all-the-icons was dropped - doom-modeline v4 requires nerd-icons and
+nothing else here depended on all-the-icons.)
 #+begin_src emacs-lisp
-(use-package doom-modeline
+(use-package gotham-theme
   :ensure t
-  :hook (after-init . doom-modeline-mode)
   :config
-; Don’t compact font caches during GC.
-  (setq inhibit-compacting-font-caches t)
-  (display-battery-mode 1))
+  (mapc #'disable-theme custom-enabled-themes))
+
+(use-package powerline
+  :ensure t
+  :demand t
+  :config
+  (setq powerline-default-separator 'wave
+        powerline-height 28
+        powerline-default-separator-dir '(right . left))
+
+  (powerline-default-theme)
+  (powerline-reset)
+  (force-mode-line-update t))
+
+(load-theme 'doom-vibrant)
+
+(use-package nerd-icons-dired
+  :ensure t
+  :hook (dired-mode . nerd-icons-dired-mode))
+
+(use-package nerd-icons-completion
+  :ensure t
+  :config
+  (nerd-icons-completion-mode 1))
 
 (use-package doom-themes
-  :after doom-modeline
   :config
   ;; Global settings (defaults)
   (setq doom-themes-enable-bold t    ; if nil, bold is universally disabled
@@ -636,8 +655,14 @@ dockerfile-build-no-cache-buffer) - the docker package (C-c d) covers builds.
 
 #+end_src
 * yasnippet
+Snippets live in ~/.emacs.d/snippets. This was previously only a bare
+=(yas-global-mode)= call with no =use-package= declaration, so the package was
+never registered as wanted and would not have been reinstalled on a fresh setup.
 #+begin_src emacs-lisp
-(yas-global-mode)
+(use-package yasnippet
+  :ensure t
+  :config
+  (yas-global-mode 1))
 #+end_src
 * markdown-mode
 #+begin_src emacs-lisp
@@ -664,14 +689,6 @@ Whenever in a repo - press =C-x g= to get a separate status buffer.
 
 ;; need to install libsqlite3 from system (sudo apt-get ...)
 (use-package sqlite3)
-;; (use-package forge
-;;   :after magit
-;;   :config
-;;   (push '("gitlab.qvest-digital.com"               ; GITHOST
-;;         "gitlab.qvest-digital.com/api/v4"        ; APIHOST
-;;         "gitlab.qvest-digital.com"               ; WEBHOST and INSTANCE-ID
-;;         forge-gitlab-repository)    ; CLASS
-;;       forge-alist))
 
 (use-package yaml)
 #+end_src
@@ -864,12 +881,12 @@ Syncing into gmail was not yet in my scope.
   #+end_src
 ** org-roam-ui
 #+begin_src emacs-lisp
-(use-package "websocket"
+(use-package websocket
   :after org-roam)
-(use-package "simple-httpd"
+(use-package simple-httpd
   :after org-roam)
 
-(use-package "org-roam-ui"
+(use-package org-roam-ui
   :after org-roam)
 #+end_src
 ** ox-reveal

@@ -76,7 +76,7 @@ make
 
 ```bash
 sudo apt-get install cmake
-sudo apt-get install clang llvm libclang-dev clang-format
+sudo apt-get install clang llvm libclang-dev clang-format libgccjit-14-dev
 ```
 
 ## Clone and build emacs with tree-sitter, native-compilation and native json:

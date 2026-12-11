@@ -37,3 +37,4 @@ network-security.data
 /persist/
 /var/
 /.org-generic-id-locations
+elpa-disabled
