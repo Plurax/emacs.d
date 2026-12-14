@@ -328,6 +328,23 @@ Translate word at point or complete region directly via google translate API cal
 (add-to-list
   'org-src-lang-modes '("plantuml" . plantuml))
 #+end_src
+* Claude Code IDE with Ghostel
+#+begin_src emacs-lisp
+  ;; 1. Ghostel als Terminal-Emulator installieren
+  (use-package ghostel
+    :vc (:url "https://github.com/dakra/ghostel" :rev :newest))
+
+  ;; 2. Claude Code IDE mit Ghostel verbinden
+  (use-package claude-code-ide
+    :vc (:url "https://github.com/manzaltu/claude-code-ide.el" :rev :newest)
+    :after ghostel
+    :bind ("C-c C-'" . claude-code-ide-menu)
+    :custom
+    (claude-code-ide-terminal-backend 'ghostel)
+    :config
+    (claude-code-ide-emacs-tools-setup))
+#+end_src
+
 * Major modes and programming setups
 ** vue ts
 #+begin_src emacs-lisp
